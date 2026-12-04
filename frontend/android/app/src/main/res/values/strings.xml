@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">kap</string>
+    <string name="title_activity_main">kap</string>
+    <string name="package_name">fr.kap.app</string>
+    <string name="custom_url_scheme">fr.kap.app</string>
+</resources>

@@ -1,0 +1,28 @@
+services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+  # Build de l'APK Android : `./apk.sh` (ou `docker compose run --rm apk`)
+  apk:
+    profiles: ["apk"]
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.android
+    environment:
+      HOST_UID: ${HOST_UID:-1000}
+      HOST_GID: ${HOST_GID:-1000}
+    volumes:
+      - ./frontend:/app
+      - apk_node_modules:/app/node_modules
+      - gradle_cache:/root/.gradle
+      - android_sdk:/opt/android-sdk
+
+volumes:
+  apk_node_modules:
+  gradle_cache:
+  android_sdk:
