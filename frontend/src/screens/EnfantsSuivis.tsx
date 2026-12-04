@@ -5,7 +5,7 @@ import { invalidate, q, useQuery } from '../api/store'
 import { useSession } from '../state/session'
 import { useStatusBar } from '../lib/statusBar'
 import { useBack } from '../lib/nav'
-import { AppBar, Avatar, Card, Content, Icon, IconButton, Section, Tag } from '../components/ui'
+import { AppBar, Avatar, Card, Content, Icon, IconButton, Section } from '../components/ui'
 
 export default function EnfantsSuivis() {
   useStatusBar('light')
@@ -68,11 +68,10 @@ export default function EnfantsSuivis() {
                         {c.firstName}
                       </Link>
                       <span className="text-xs leading-[17px] text-muted">{c.age} ans · {c.school}</span>
-                      <Tag tone={c.access.tone}>{c.access.label}</Tag>
                     </span>
                   </div>
                   {on ? (
-                    <span className="pop flex items-center gap-1 rounded-full bg-teal py-[5px] pr-2.5 pl-2 text-[11px] leading-[15px] font-bold text-white">
+                    <span className="pop flex items-center gap-1 rounded-full bg-teal py-[5px] pr-2.5 pl-2 text-xs leading-4 font-bold text-white">
                       <Icon name="check-white-12" size={12} />
                       Actif
                     </span>
@@ -86,21 +85,21 @@ export default function EnfantsSuivis() {
         </Section>
 
         {invitations.length > 0 && (
-          <Section label="Invitation">
+          <Section label="Invitation de suivi">
             {invitations.map((inv) => (
               <Card key={inv.id} className="flex flex-col gap-3 px-4 py-3.5">
                 <div className="flex items-center gap-3">
                   <Avatar initials={inv.childName[0]} color={inv.color} size={36} text={15} />
                   <span className="flex flex-col gap-px">
+                    <span className="text-[15px] leading-[21px] text-text-2">De : {inv.from}</span>
                     <span className="text-[15px] leading-[21px] font-bold">{inv.childName}, {inv.age} ans</span>
-                    <span className="text-xs leading-[17px] text-muted">De : {inv.from}</span>
                   </span>
                 </div>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => answer(inv.id, false)} className="flex-1 rounded-2xl bg-sand px-3 py-2.5 text-[15px] font-bold">
+                  <button type="button" onClick={() => answer(inv.id, false)} className="min-h-11 flex-1 rounded-2xl bg-sand px-3 py-2.5 text-[15px] font-bold">
                     Refuser
                   </button>
-                  <button type="button" onClick={() => answer(inv.id, true)} className="flex-1 rounded-2xl bg-teal px-3 py-2.5 text-[15px] font-bold text-white">
+                  <button type="button" onClick={() => answer(inv.id, true)} className="min-h-11 flex-1 rounded-2xl bg-teal px-3 py-2.5 text-[15px] font-bold text-white">
                     Accepter
                   </button>
                 </div>
@@ -109,11 +108,6 @@ export default function EnfantsSuivis() {
           </Section>
         )}
 
-        <div className="flex-1" />
-        <Link to="/inscription/enfant" className="flex items-center justify-center gap-2 rounded-2xl bg-white px-[18px] py-[15px] text-[15px] font-bold shadow-card">
-          <Icon name="plus-18" size={18} />
-          Ajouter avec un code
-        </Link>
       </Content>
     </>
   )

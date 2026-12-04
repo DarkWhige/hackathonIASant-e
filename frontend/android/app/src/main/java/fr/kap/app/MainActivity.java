@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(WakeWordPlugin.class);
+        registerPlugin(TtsPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         handleWake(getIntent());
@@ -27,8 +28,14 @@ public class MainActivity extends BridgeActivity {
     // (les données de l'enfant ne s'affichent jamais par-dessus l'écran verrouillé).
     private void handleWake(Intent intent) {
         if (intent == null || !intent.getBooleanExtra(WakeWordService.EXTRA_WAKE, false)) return;
-        String transcript = intent.getStringExtra(WakeWordService.EXTRA_TRANSCRIPT);
-        if (transcript != null && !transcript.isEmpty()) WakeWordPlugin.pendingTranscript = transcript;
+        // Commande vocale décidée par Gemini : écran à ouvrir (+ note d'incident)
+        WakeWordPlugin.setPendingCommand(
+            intent.getStringExtra(WakeWordService.EXTRA_ROUTE),
+            intent.getStringExtra(WakeWordService.EXTRA_TRANSCRIPT));
+        if (getBridge() != null) {
+            com.getcapacitor.PluginHandle h = getBridge().getPlugin("WakeWord");
+            if (h != null) ((WakeWordPlugin) h.getInstance()).emitCommand();
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setTurnScreenOn(true);
             KeyguardManager km = getSystemService(KeyguardManager.class);

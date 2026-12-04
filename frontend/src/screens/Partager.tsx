@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { api } from '../api/client'
-import { invalidate, q, useQuery } from '../api/store'
+import { invalidate } from '../api/store'
 import type { Share, ShareRequest } from '../api/types'
 import { useSession } from '../state/session'
 import { useStatusBar } from '../lib/statusBar'
-import { AppBar, Badge, Button, Card, Content, Icon, Row, RowText, Section, Segmented, Switch, Tag } from '../components/ui'
+import { AppBar, Button, Card, Content, Icon, Row, RowText, Section, Segmented, Switch } from '../components/ui'
 
 const recipients = [
   { id: 'chauffeur', label: 'Chauffeur', icon: 'car' },
@@ -13,22 +13,30 @@ const recipients = [
   { id: 'famille', label: 'Famille', icon: 'home-15' },
 ]
 const sections = ['En bref', 'Réactions', 'Contacts d’urgence']
+const durations: { id: ShareRequest['duration']; label: string; ms: number }[] = [
+  { id: '1h', label: '1 h', ms: 3600000 },
+  { id: '24h', label: '24 h', ms: 86400000 },
+  { id: '7j', label: '7 jours', ms: 7 * 86400000 },
+]
 
-// Aperçu local de l'expiration, avant l'envoi
-function previewExpiry(d: ShareRequest['duration']) {
-  if (d === 'trajet') return 'Expire 18:00'
-  return d === '24h' ? 'Expire demain' : 'Expire dans 7 j'
+// « jusqu’à 19:00 (1 h) », « jusqu’à demain 18:00 (24 h) »…
+function until(id: ShareRequest['duration']) {
+  const d = durations.find((x) => x.id === id)!
+  const end = new Date(Date.now() + d.ms)
+  const hm = end.toTimeString().slice(0, 5)
+  const when = id === '1h' ? hm : id === '24h' ? `demain ${hm}` : `le ${end.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}`
+  return `jusqu’à ${when} (${d.label})`
 }
 
 export default function Partager() {
   useStatusBar('light')
   const { child, toast } = useSession()
-  const fiche = useQuery(q.fiche(child.id)).data
   const [recipient, setRecipient] = useState('chauffeur')
   const [on, setOn] = useState<Record<string, boolean>>(Object.fromEntries(sections.map((s) => [s, true])))
-  const [duration, setDuration] = useState<ShareRequest['duration']>('trajet')
+  const [duration, setDuration] = useState<ShareRequest['duration']>('1h')
   const [share, setShare] = useState<Share | null>(null)
   const [busy, setBusy] = useState(false)
+  const reset = () => setShare(null)
 
   const send = async () => {
     setBusy(true)
@@ -50,18 +58,20 @@ export default function Partager() {
 
   return (
     <>
-      <AppBar title="Partager" close />
+      <AppBar title="Transmettre" close />
       <Content>
-        <Section label="Destinataire">
-          <div className="flex flex-wrap gap-2">
+        <Section label="À qui transmettre ?">
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Destinataire">
             {recipients.map((r) => {
               const sel = r.id === recipient
               return (
                 <button
                   key={r.id}
                   type="button"
-                  onClick={() => { setRecipient(r.id); setShare(null) }}
-                  className={`flex items-center gap-1.5 rounded-xl px-3 py-[9px] text-[13px] leading-[18px] font-semibold ${sel ? 'bg-teal text-white' : 'bg-white text-ink shadow-card'}`}
+                  role="radio"
+                  aria-checked={sel}
+                  onClick={() => { setRecipient(r.id); reset() }}
+                  className={`flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-[13px] leading-[18px] font-semibold ${sel ? 'bg-teal text-white' : 'bg-white text-ink shadow-card'}`}
                 >
                   {/* Les icônes du Figma sont blanches sur l'état actif, sombres sinon */}
                   <Icon name={r.icon} size={15} className={sel ? (r.icon === 'car' ? '' : 'brightness-0 invert') : r.icon === 'car' ? 'brightness-0 opacity-75' : ''} />
@@ -72,46 +82,42 @@ export default function Partager() {
           </div>
         </Section>
 
-        <Section label="Contenu">
+        <Section label="Ce qui sera partagé">
           <Card>
             {sections.map((s) => (
               <Row key={s}>
                 <RowText title={s} />
-                <Switch label={s} checked={on[s]} onChange={(v) => { setOn({ ...on, [s]: v }); setShare(null) }} />
-              </Row>
-            ))}
-            {fiche?.restricted.map((r) => (
-              <Row key={r}>
-                <Badge icon="lock" bg="bg-sand" size={30} iconSize={15} />
-                <span className="flex-1 text-[15px] leading-[21px] font-medium text-muted">{r}</span>
-                <Tag tone="grey">Restreint</Tag>
+                <Switch label={s} checked={on[s]} onChange={(v) => { setOn({ ...on, [s]: v }); reset() }} />
               </Row>
             ))}
           </Card>
         </Section>
 
-        <Section label="Durée d’accès">
-          <Segmented
-            value={duration}
-            onChange={(d) => { setDuration(d); setShare(null) }}
-            options={[
-              { id: 'trajet', label: 'Ce trajet' },
-              { id: '24h', label: '24 h' },
-              { id: '7j', label: '7 jours' },
-            ]}
-          />
+        <Section label="Pendant combien de temps ?">
+          <Segmented value={duration} onChange={(d) => { setDuration(d); reset() }} options={durations} />
         </Section>
 
         <div className="flex-1" />
-        <Card className="flex items-center gap-2.5 rounded-[14px] px-3.5 py-3">
-          <Icon name="link" size={16} />
-          <span className="flex-1 truncate text-[13px] leading-[18px] font-medium text-text-2">
-            {share ? share.url.replace(/^https?:\/\//, '') : 'amr.app/f/…'}
+        <Card className="flex items-start gap-3 rounded-[14px] px-3.5 py-3.5">
+          <Icon name="link" size={16} className="mt-0.5" />
+          <span className="flex flex-1 flex-col gap-0.5" aria-live="polite">
+            {share ? (
+              <>
+                <span className="text-sm leading-5 font-bold">Lien créé · valable jusqu’au {share.expiresAt}</span>
+                <span className="text-[13px] leading-[18px] break-all text-text-2">{share.url}</span>
+              </>
+            ) : (
+              <>
+                <span className="text-sm leading-5 font-bold">Un lien sécurisé sera créé</span>
+                <span className="text-[13px] leading-[18px] text-text-2">
+                  La personne choisie pourra lire ces informations sans créer de compte, {until(duration)}. Vous pourrez le révoquer à tout moment.
+                </span>
+              </>
+            )}
           </span>
-          <Tag tone="amber" icon="clock-amber-12">{share ? `Expire ${share.expiresAt}` : previewExpiry(duration)}</Tag>
         </Card>
         <Button icon="send-white" onClick={send} disabled={busy || !sections.some((s) => on[s])}>
-          {share ? 'Renvoyer' : 'Envoyer'}
+          {share ? 'Renvoyer le lien' : 'Créer et envoyer le lien'}
         </Button>
       </Content>
     </>

@@ -2,7 +2,7 @@
 // L'état modifié (incidents, progression, réglages…) est gardé dans le localStorage du téléphone.
 import type {
   ChildSummary, Crisis, Fiche, Incident, Invitation, NewIncident, Reactions, Share, ShareRequest,
-  Training, TrainingModule, User,
+  Training, TrainingModule, TrainingTheme, User,
 } from './types'
 import type { Api } from './client'
 
@@ -24,7 +24,7 @@ const seed = () => ({
     { id: 'J002', firstName: 'Léa', age: 9, school: 'ULIS école', color: '#6e62c4', access: { label: 'Lecture', tone: 'violet' } },
     { id: 'J003', firstName: 'Yanis', age: 15, school: 'IME', color: '#2c7a72', access: { label: 'Jusqu’à 18:00', tone: 'amber' } },
   ] as ChildSummary[],
-  invitations: [{ id: 'i1', childName: 'Sami', age: 10, from: 'M. Roux, référent', color: '#d45d45' }] as Invitation[],
+  invitations: [{ id: 'i1', childName: 'Sami', age: 10, from: 'M. Roux, parent', color: '#d45d45' }] as Invitation[],
   incidents: [
     {
       id: 'inc1', childId: 'J001', date: '14/11', start: '10:20', end: '10:35', place: 'En classe',
@@ -32,11 +32,11 @@ const seed = () => ({
       words: 'Voulait s’excuser.', unknown: '', recipients: ['Référent P11'],
     },
   ] as Incident[],
-  done: { J001: ['m1', 'm2'] } as Record<string, string[]>,
+  done: { J001: ['top-1'] } as Record<string, string[]>,
 })
 
 type Db = ReturnType<typeof seed>
-const KEY = 'amr-demo-v1'
+const KEY = 'amr-demo-v2'
 
 function load(): Db {
   try {
@@ -156,44 +156,52 @@ const reactions: Record<string, Reactions> = {
   },
 }
 
-// Parcours de formation (6 situations). Le prénom de l'enfant est injecté.
-const modules = (n: string): Omit<TrainingModule, 'done'>[] => [
-  {
-    id: 'm1', title: 'Changement d’activité', theme: 'Transition', place: 'classe',
-    situation: `Fin des maths, passage à la lecture. ${n} continue son exercice et s’agite.`,
-    prompt: 'Votre premier geste ?',
+// ---------- Formation : thèmes (troubles) et mises en situation ----------
+// Situations fictives, contenus à valider par des professionnels de santé.
+type Sit = Omit<TrainingModule, 'done'>
+const SRC = (n: string) => `Fiche de ${n} · à valider par l’équipe`
+
+// Trame générique (désescalade) pour les situations sans contenu rédigé
+function generic(id: string, title: string, place: string, n: string): Sit {
+  return {
+    id, title, place,
+    situation: `${place}. ${title}. ${n} se crispe et commence à s’agiter.`,
+    prompt: 'Que faites-vous en premier ?',
     options: [
-      { id: 'a', label: 'Lui retirer sa feuille', correct: false },
-      { id: 'b', label: 'Le prévenir 5 minutes avant et annoncer la suite', correct: true },
-      { id: 'c', label: 'Le laisser finir sans rien dire', correct: false },
+      { id: 'a', label: 'Le reprendre fermement devant le groupe', correct: false },
+      { id: 'b', label: 'M’approcher calmement, nommer ce qu’il ressent et proposer une solution', correct: true },
+      { id: 'c', label: 'Ignorer et continuer comme si de rien n’était', correct: false },
     ],
     points: [
-      { kind: 'signal', text: 'Les transitions sont un déclencheur' },
-      { kind: 'aide', text: 'Anticiper l’aide à changer d’activité' },
-      { kind: 'eviter', text: 'Retirer sans prévenir : risque d’escalade' },
+      { kind: 'signal', text: 'Repérer les premiers signes d’agitation' },
+      { kind: 'aide', text: 'Une voix calme et une proposition concrète l’aident' },
+      { kind: 'eviter', text: 'Le reprendre en public peut faire monter la tension' },
     ],
-    source: `Fiche de ${n} · à valider par l’équipe`,
-  },
+    source: 'Contenu générique · à valider par l’équipe',
+  }
+}
+
+const topSituations = (n: string): Sit[] => [
   {
-    id: 'm2', title: 'Bousculade', theme: 'Pairs', place: 'couloir',
-    situation: `Couloir. ${n} est bousculé dans la file et pousse en retour.`,
-    prompt: 'Votre premier geste ?',
+    id: 'top-1', title: 'Refus d’une consigne', place: 'En classe',
+    situation: `Vous demandez de ranger le matériel. ${n} croise les bras : « Non, je le ferai pas. »`,
+    prompt: 'Que faites-vous en premier ?',
     options: [
-      { id: 'a', label: 'Le punir immédiatement', correct: false },
-      { id: 'b', label: 'L’écarter calmement et écouter sa version plus tard', correct: true },
-      { id: 'c', label: 'Reprendre les deux élèves devant la file', correct: false },
+      { id: 'a', label: 'Répéter l’ordre plus fort devant la classe', correct: false },
+      { id: 'b', label: 'Lui proposer un choix limité : « Tu ranges les feutres ou les cahiers ? »', correct: true },
+      { id: 'c', label: 'Le menacer de le priver de récréation', correct: false },
     ],
     points: [
-      { kind: 'signal', text: 'Il réagit vite quand il se sent attaqué' },
-      { kind: 'aide', text: 'S’écarter du groupe l’aide à se calmer' },
-      { kind: 'eviter', text: 'Reprise en public : risque d’escalade' },
+      { kind: 'signal', text: 'Le refus frontal teste la relation' },
+      { kind: 'aide', text: 'Un choix limité lui laisse du contrôle' },
+      { kind: 'eviter', text: 'Le rapport de force fait monter la tension' },
     ],
-    source: `Fiche de ${n} · à valider par l’équipe`,
+    source: SRC(n),
   },
   {
-    id: 'm3', title: 'Il quitte sa place', theme: 'Consigne', place: 'classe',
+    id: 'top-2', title: `${n} quitte sa place`, place: 'En classe',
     situation: `Consigne d’écriture. ${n} se lève et quitte sa place. Deux élèves rient.`,
-    prompt: 'Votre premier geste ?',
+    prompt: 'Que faites-vous en premier ?',
     options: [
       { id: 'a', label: 'Lui demander de se rasseoir devant la classe', correct: false },
       { id: 'b', label: 'Le rejoindre et proposer une pause accompagnée', correct: true },
@@ -204,63 +212,95 @@ const modules = (n: string): Omit<TrainingModule, 'done'>[] => [
       { kind: 'aide', text: 'La pause l’aide à décrocher' },
       { kind: 'eviter', text: 'Public ou sanction : risque d’escalade' },
     ],
-    source: `Fiche de ${n} · à valider par l’équipe`,
+    source: SRC(n),
   },
   {
-    id: 'm4', title: 'Un élève se moque', theme: 'Pairs', place: 'couloir',
-    situation: `Récréation. Un élève imite ${n} devant les autres. ${n} serre les poings.`,
-    prompt: 'Votre premier geste ?',
+    id: 'top-3', title: 'Provocation devant le groupe', place: 'Couloir · récré',
+    situation: `Dans la file, ${n} imite l’adulte et fait rire les autres.`,
+    prompt: 'Que faites-vous en premier ?',
     options: [
-      { id: 'a', label: 'Lui dire d’ignorer et de s’éloigner seul', correct: false },
-      { id: 'b', label: 'Vous placer entre eux et lui proposer une activité à côté', correct: true },
-      { id: 'c', label: 'Lui demander de s’expliquer devant le groupe', correct: false },
+      { id: 'a', label: 'Lui répondre du tac au tac pour garder la face', correct: false },
+      { id: 'b', label: 'Rester neutre, l’éloigner du public et en reparler au calme', correct: true },
+      { id: 'c', label: 'Le punir devant tout le monde', correct: false },
     ],
     points: [
-      { kind: 'signal', text: 'Poings serrés = montée de colère' },
-      { kind: 'aide', text: 'Une activité dérivative l’aide à décrocher' },
-      { kind: 'eviter', text: 'S’expliquer en public : risque d’escalade' },
+      { kind: 'signal', text: 'Le public nourrit la provocation' },
+      { kind: 'aide', text: 'Un échange en tête-à-tête apaise' },
+      { kind: 'eviter', text: 'Répondre devant le groupe : surenchère' },
     ],
-    source: `Fiche de ${n} · à valider par l’équipe`,
+    source: SRC(n),
   },
   {
-    id: 'm5', title: 'Attente du bus', theme: 'Transition', place: 'sortie',
-    situation: `Sortie scolaire. Le bus a 20 minutes de retard. ${n} tourne en rond et bouscule un camarade.`,
-    prompt: 'Votre premier geste ?',
+    id: 'top-4', title: 'Contestation d’une sanction', place: 'En classe',
+    situation: `${n} conteste une sanction qu’il juge injuste et hausse le ton.`,
+    prompt: 'Que faites-vous en premier ?',
     options: [
-      { id: 'a', label: 'Lui rappeler la règle et le faire asseoir', correct: false },
-      { id: 'b', label: 'Lui confier une mission (compter le groupe, porter le sac)', correct: true },
-      { id: 'c', label: 'Le menacer de ne plus venir en sortie', correct: false },
+      { id: 'a', label: 'Argumenter jusqu’à ce qu’il reconnaisse sa faute', correct: false },
+      { id: 'b', label: 'Reconnaître son ressenti, maintenir la règle et en reparler au calme', correct: true },
+      { id: 'c', label: 'Annuler la sanction pour éviter le conflit', correct: false },
     ],
     points: [
-      { kind: 'signal', text: 'L’attente imprévue est une transition difficile' },
-      { kind: 'aide', text: 'Une mission l’occupe et le valorise' },
-      { kind: 'eviter', text: 'Menace de sanction : risque d’escalade' },
+      { kind: 'signal', text: 'Le sentiment d’injustice fait monter la colère' },
+      { kind: 'aide', text: 'Être entendu l’aide à accepter la règle' },
+      { kind: 'eviter', text: 'Négocier à chaud : escalade ou incohérence' },
     ],
-    source: `Fiche de ${n} · à valider par l’équipe`,
-  },
-  {
-    id: 'm6', title: 'Retour en classe', theme: 'Transition', place: 'sortie',
-    situation: `Retour de sortie. La leçon reprend. ${n} refuse de sortir son cahier.`,
-    prompt: 'Votre premier geste ?',
-    options: [
-      { id: 'a', label: 'Insister jusqu’à ce qu’il obéisse', correct: false },
-      { id: 'b', label: 'Annoncer le programme et lui laisser deux minutes de sas', correct: true },
-      { id: 'c', label: 'Le reprendre devant la classe', correct: false },
-    ],
-    points: [
-      { kind: 'signal', text: 'Le refus montre qu’il n’a pas fait la transition' },
-      { kind: 'aide', text: 'Un sas court l’aide à revenir' },
-      { kind: 'eviter', text: 'Reprise en public : risque d’escalade' },
-    ],
-    source: `Fiche de ${n} · à valider par l’équipe`,
+    source: SRC(n),
   },
 ]
 
+// [id, trouble, [situation, lieu][]]
+const otherThemes: [string, string, [string, string][]][] = [
+  ['injustice', 'Trouble des conduites avec sensibilité marquée à l’injustice', [['Punition collective', 'En classe'], ['Arbitrage d’un conflit', 'Récréation'], ['Règle appliquée différemment', 'En classe']]],
+  ['carences', 'Troubles de la régulation émotionnelle en contexte de carences précoces', [['Colère après une frustration', 'En classe'], ['Besoin d’attention exclusive', 'En classe'], ['Fin d’une activité appréciée', 'En classe']]],
+  ['attachement', 'Trouble de l’attachement', [['Départ du parent le matin', 'Arrivée'], ['Changement d’adulte référent', 'En classe'], ['Rejet après un moment de proximité', 'En classe']]],
+  ['tdah-top', 'TDAH associé à un trouble oppositionnel', [['Agitation pendant une consigne longue', 'En classe'], ['Interruptions répétées', 'En classe'], ['Refus après une remarque', 'En classe']]],
+  ['tsa-auditif', 'Trouble du spectre de l’autisme avec hypersensibilité auditive', [['Alarme incendie', 'Établissement'], ['Cantine bruyante', 'Cantine'], ['Récréation trop forte', 'Récréation']]],
+  ['humeur', 'Troubles de l’humeur avec dévalorisation massive', [['« Je suis nul » face à un exercice', 'En classe'], ['Refus de rendre un travail', 'En classe'], ['Compliment mal reçu', 'En classe']]],
+  ['depressif', 'Trouble dépressif de l’enfant et de l’adolescent', [['Retrait en classe', 'En classe'], ['Larmes sans raison apparente', 'En classe'], ['Propos inquiétants', 'En classe']]],
+  ['conduites', 'Trouble des conduites débutant', [['Objet pris à un camarade', 'Récréation'], ['Menace envers un camarade', 'Couloir · récré'], ['Mensonges répétés', 'En classe']]],
+  ['exclusion', 'Difficultés de régulation avec vécu d’exclusion', [['Mis à l’écart d’un jeu', 'Récréation'], ['Travail de groupe imposé', 'En classe'], ['Moquerie à la récréation', 'Récréation']]],
+  ['tspt', 'Stress post-traumatique complexe (évalué en pédopsychiatrie)', [['Geste brusque d’un adulte', 'En classe'], ['Cris dans le couloir', 'Couloir'], ['Contact physique inattendu', 'Couloir']]],
+  ['dys', 'Troubles dys multiples avec retentissement émotionnel', [['Lecture à voix haute imposée', 'En classe'], ['Dictée chronométrée', 'En classe'], ['Comparaison avec les autres', 'En classe']]],
+  ['tdah-mixte', 'TDAH, forme mixte', [['Attente dans la file', 'Couloir'], ['Consigne en plusieurs étapes', 'En classe'], ['Matériel oublié', 'En classe']]],
+  ['di', 'Déficience intellectuelle légère associée à des troubles du comportement', [['Consigne trop abstraite', 'En classe'], ['Changement de planning', 'En classe'], ['Moquerie des pairs', 'Récréation']]],
+  ['anxieux', 'Trouble anxieux généralisé', [['Contrôle surprise', 'En classe'], ['Sortie scolaire', 'Sortie scolaire'], ['Parent en retard', 'Sortie d’école']]],
+  ['tsa-tdah', 'Trouble du spectre de l’autisme associé à un TDAH', [['Emploi du temps modifié', 'En classe'], ['Travail de groupe bruyant', 'En classe'], ['Transition rapide', 'En classe']]],
+  ['tsa-1', 'Trouble du spectre de l’autisme, niveau 1', [['Second degré mal compris', 'En classe'], ['Règles implicites d’un jeu', 'Récréation'], ['Remplaçant inconnu', 'En classe']]],
+]
+
+// Thèmes conseillés d'après la fiche de chaque enfant
+const recommendedFor: Record<string, string[]> = {
+  J001: ['top', 'injustice'],
+  J002: ['tsa-auditif', 'anxieux'],
+  J003: ['tdah-mixte', 'di'],
+}
+
+function training(childId: string): Training {
+  const n = child(childId).firstName
+  const done = new Set(db.done[childId] ?? [])
+  const reco = recommendedFor[childId] ?? ['top']
+  const raw: [string, string, Sit[]][] = [
+    ['top', 'Trouble oppositionnel avec provocation', topSituations(n)],
+    ...otherThemes.map(([id, title, sits]): [string, string, Sit[]] => [
+      id, title, sits.map(([t, place], i) => generic(`${id}-${i + 1}`, t, place, n)),
+    ]),
+  ]
+  const themes: TrainingTheme[] = raw.map(([id, title, sits]) => ({
+    id, title, recommended: reco.includes(id),
+    situations: sits.map((s) => ({ ...s, done: done.has(s.id) })),
+  }))
+  // Thèmes conseillés en premier, dans l'ordre de la fiche ; les autres gardent leur ordre
+  const rank = (t: TrainingTheme, i: number) => (t.recommended ? reco.indexOf(t.id) : 100 + i)
+  const order = new Map(themes.map((t, i) => [t.id, rank(t, i)]))
+  themes.sort((a, b) => order.get(a.id)! - order.get(b.id)!)
+  return { childName: n, themes }
+}
+
 const crisis = (referent: Fiche['referent']): Crisis => ({
   steps: [
-    { title: 'Éloignez le public.', subtitle: 'Voix calme. Peu de mots.' },
-    { title: 'Sécurisez l’espace.', subtitle: 'Écartez les objets. Gardez vos distances.' },
-    { title: 'Proposez la pause.', subtitle: 'Un seul adulte parle. Laissez redescendre.' },
+    { title: 'Éloignez le public.' },
+    { title: 'Parlez peu, d’une voix calme.' },
+    { title: 'Proposez une pause accompagnée.' },
   ],
   emergency: { number: '15', label: 'SAMU' },
   referent: { short: referent.label, label: 'Référent', phone: referent.phone },
@@ -306,15 +346,7 @@ export const mockApi: Api = {
     save()
     return ok(inc)
   },
-  getTraining: (id) => {
-    const done = db.done[id] ?? []
-    const t: Training = {
-      audience: `${db.me.title} · ${child(id).firstName}`,
-      duration: 'Parcours d’accueil · 12 min',
-      modules: modules(child(id).firstName).map((m) => ({ ...m, done: done.includes(m.id) })),
-    }
-    return ok(t)
-  },
+  getTraining: (id) => ok(training(id)),
   completeModule: (id, moduleId) => {
     const done = new Set(db.done[id] ?? [])
     done.add(moduleId)
@@ -325,8 +357,7 @@ export const mockApi: Api = {
   getCrisis: (id) => ok(crisis(fiche(id).referent)),
   createShare: (_id, req: ShareRequest): Promise<Share> => {
     const d = new Date()
-    if (req.duration === 'trajet') d.setHours(18, 0, 0, 0)
-    else d.setTime(d.getTime() + (req.duration === '24h' ? 1 : 7) * 86400000)
+    d.setTime(d.getTime() + { '1h': 3600000, '24h': 86400000, '7j': 7 * 86400000 }[req.duration])
     db.me.activeShares += 1
     save()
     return ok({

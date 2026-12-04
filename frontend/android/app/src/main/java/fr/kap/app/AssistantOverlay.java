@@ -29,7 +29,7 @@ class AssistantOverlay {
     interface Listener {
         void onStopListening();
         void onClose();
-        void onOpenApp(String transcript);
+        void onOpen();
     }
 
     private static final int INK = Color.parseColor("#1D2733");
@@ -44,7 +44,8 @@ class AssistantOverlay {
 
     private FrameLayout root;
     private GradientDrawable border;
-    private TextView status, transcript;
+    private TextView status, transcript, reply;
+    private String openLabel = null;
     private LinearLayout actions;
     private final View[] bars = new View[4];
     private ValueAnimator glowAnim, barsAnim;
@@ -73,8 +74,36 @@ class AssistantOverlay {
         status.setText("Kap vous écoute…");
         transcript.setText("Parlez, je retranscris.");
         transcript.setTextColor(Color.argb(170, 255, 255, 255));
+        transcript.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        reply.setVisibility(View.GONE);
+        openLabel = null;
         showActions(false);
         startAnimations();
+    }
+
+    /** Dictée terminée, en attente de Gemini. */
+    void showThinking(String text) {
+        if (root == null) return;
+        finalText = text;
+        status.setText("Kap réfléchit…");
+        transcript.setText("« " + text + " »");
+        transcript.setTextColor(Color.argb(200, 255, 255, 255));
+        transcript.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        actions.removeAllViews();
+        actions.addView(button("Fermer", false, v -> listener.onClose()));
+    }
+
+    /** Réponse de l'assistant ; « screenLabel » non nul = un écran va s'ouvrir. */
+    void showAnswer(String answer, String screenLabel, boolean fromAi) {
+        if (root == null) return;
+        stopAnimations();
+        status.setText(fromAi ? "Kap · Gemini" : "Kap · hors ligne");
+        reply.setText(answer);
+        reply.setVisibility(View.VISIBLE);
+        openLabel = screenLabel;
+        showActions(true);
+        handler.removeCallbacks(autoClose);
+        if (screenLabel == null) handler.postDelayed(autoClose, 8000);
     }
 
     /** Texte en cours de reconnaissance. */
@@ -177,6 +206,13 @@ class AssistantOverlay {
         transcript.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         card.addView(transcript);
 
+        reply = text("", 20, Color.WHITE, true);
+        reply.setLineSpacing(0, 1.15f);
+        reply.setPadding(0, dp(8), 0, 0);
+        reply.setVisibility(View.GONE);
+        reply.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        card.addView(reply);
+
         actions = new LinearLayout(ctx);
         actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         actions.setPadding(0, dp(12), 0, 0);
@@ -214,10 +250,10 @@ class AssistantOverlay {
             return;
         }
         actions.addView(button("Fermer", false, v -> listener.onClose()));
-        if (finalText.isEmpty()) return; // rien entendu : seulement « Fermer »
+        if (openLabel == null) return; // rien à ouvrir : seulement « Fermer »
         View gap = new View(ctx);
         actions.addView(gap, new LinearLayout.LayoutParams(dp(10), 1));
-        actions.addView(button("Ouvrir dans kap", true, v -> listener.onOpenApp(finalText)));
+        actions.addView(button("Ouvrir " + openLabel, true, v -> listener.onOpen()));
     }
 
     // ---------- animations ----------

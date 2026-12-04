@@ -5,7 +5,7 @@ import { Icon } from './ui'
 export default function Dock() {
   const tab = ({ isActive }: { isActive: boolean }) =>
     `flex flex-1 items-center justify-center gap-2 rounded-full py-3 text-sm font-bold transition-colors duration-300 ${
-      isActive ? 'bg-white text-ink' : 'text-white/70'
+      isActive ? 'bg-white text-ink' : 'text-white/85'
     }`
   return (
     <nav className="sticky bottom-0 z-10 px-6 pt-2 pb-[max(26px,env(safe-area-inset-bottom))]">

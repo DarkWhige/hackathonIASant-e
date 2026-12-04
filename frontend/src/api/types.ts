@@ -70,8 +70,7 @@ export type TrainingPoint = { kind: EnBrefKind; text: string }
 export type TrainingModule = {
   id: string
   title: string
-  theme: string // Consigne, Transition, Pairs…
-  place: 'classe' | 'couloir' | 'sortie'
+  place: string // ex. « En classe », « Couloir · récré »
   done: boolean
   situation: string
   prompt: string
@@ -79,10 +78,12 @@ export type TrainingModule = {
   points: TrainingPoint[]
   source: string
 }
-export type Training = { audience: string; duration: string; modules: TrainingModule[] }
+/** Thème de formation = un trouble, avec ses mises en situation */
+export type TrainingTheme = { id: string; title: string; recommended: boolean; situations: TrainingModule[] }
+export type Training = { childName: string; themes: TrainingTheme[] }
 
 export type Crisis = {
-  steps: { title: string; subtitle: string }[]
+  steps: { title: string }[]
   emergency: { number: string; label: string }
   referent: { short: string; label: string; phone: string }
 }
@@ -90,6 +91,6 @@ export type Crisis = {
 export type ShareRequest = {
   recipient: string
   sections: string[]
-  duration: 'trajet' | '24h' | '7j'
+  duration: '1h' | '24h' | '7j'
 }
 export type Share = { url: string; expiresAt: string }

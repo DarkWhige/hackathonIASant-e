@@ -33,6 +33,7 @@ public class WakeWordService extends Service {
 
     public static final String EXTRA_WAKE = "fr.kap.app.WAKE";
     public static final String EXTRA_TRANSCRIPT = "fr.kap.app.TRANSCRIPT";
+    public static final String EXTRA_ROUTE = "fr.kap.app.ROUTE";
     static final String ACTION_STOP = "fr.kap.app.WAKE_STOP";
     private static final String TAG = "WakeWord";
     private static final String CHANNEL_LISTEN = "wake_listen";
@@ -58,6 +59,10 @@ public class WakeWordService extends Service {
     private AssistantOverlay overlay;
     private long lastTrigger = 0, dictStart = 0, lastHeard = 0;
     private String committed = "", partial = "";
+    private final java.util.concurrent.ExecutorService io = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private GeminiClient.Decision decision; // action en attente d'ouverture
+    private int askId = 0;
+    private final Runnable openNow = this::openDecision;
 
     static void start(Context ctx) {
         androidx.core.content.ContextCompat.startForegroundService(ctx, new Intent(ctx, WakeWordService.class));
@@ -233,8 +238,27 @@ public class WakeWordService extends Service {
             dictRec.close();
             dictRec = null;
         }
-        if (overlay.isShowing()) overlay.showDone(text);
         startWake(); // on recommence à écouter « Hey Kap »
+        if (!overlay.isShowing()) return;
+        if (text.isEmpty()) {
+            overlay.showDone("");
+            return;
+        }
+        // Gemini comprend la demande et choisit l'écran (repli local si indisponible)
+        overlay.showThinking(text);
+        int id = ++askId;
+        io.execute(() -> {
+            GeminiClient.Decision d = GeminiClient.decide(this, text);
+            main.post(() -> {
+                if (id != askId || !overlay.isShowing()) return; // bulle fermée entre-temps
+                String label = label(d.screen);
+                overlay.showAnswer(d.reply, label, d.fromAi);
+                if (label != null) {
+                    decision = d;
+                    main.postDelayed(openNow, 1800); // ouverture automatique
+                }
+            });
+        });
     }
 
     private final AssistantOverlay.Listener overlayListener = new AssistantOverlay.Listener() {
@@ -245,21 +269,49 @@ public class WakeWordService extends Service {
 
         @Override
         public void onClose() {
+            askId++;
+            decision = null;
+            main.removeCallbacks(openNow);
             if (dictSpeech != null) finishDictation();
             overlay.hide();
         }
 
         @Override
-        public void onOpenApp(String transcript) {
-            overlay.hide();
-            Intent open = appIntent().putExtra(EXTRA_TRANSCRIPT, transcript);
-            try {
-                startActivity(open);
-            } catch (Exception e) {
-                Log.w(TAG, "Ouverture refusée", e);
-            }
+        public void onOpen() {
+            openDecision();
         }
     };
+
+    /** Ouvre kap sur l'écran choisi (avec la note pour un incident). */
+    private void openDecision() {
+        main.removeCallbacks(openNow);
+        GeminiClient.Decision d = decision;
+        decision = null;
+        overlay.hide();
+        if (d == null) return;
+        Intent open = appIntent().putExtra(EXTRA_ROUTE, d.screen);
+        if (d.note != null && !d.note.isEmpty()) open.putExtra(EXTRA_TRANSCRIPT, d.note);
+        try {
+            startActivity(open);
+        } catch (Exception e) {
+            Log.w(TAG, "Ouverture refusée", e);
+        }
+    }
+
+    private static String label(String screen) {
+        switch (screen) {
+            case "crise": return "la crise";
+            case "incident": return "l’incident";
+            case "fiche": return "la fiche";
+            case "reactions": return "les réactions";
+            case "formation": return "la formation";
+            case "transmettre": return "Transmettre";
+            case "enfants": return "les enfants";
+            case "espace": return "Mon espace";
+            case "accueil": return "l’accueil";
+            default: return null;
+        }
+    }
 
     // ---------- notifications ----------
 
@@ -307,6 +359,8 @@ public class WakeWordService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        io.shutdownNow();
+        main.removeCallbacks(openNow);
         main.removeCallbacks(watchdog);
         if (overlay != null) overlay.hide();
         if (dictSpeech != null) {

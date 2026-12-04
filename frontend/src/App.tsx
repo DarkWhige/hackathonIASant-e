@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
-import { takeTranscript } from './lib/wakeWord'
+import { WakeWord, takeCommand, wakeWordAvailable } from './lib/wakeWord'
 import { SessionProvider } from './state/session'
 import Dock from './components/Dock'
 import Accueil from './screens/Accueil'
@@ -24,23 +24,34 @@ const todo = [
   { path: '/inscription/enfant', title: 'Lier un enfant' },
 ]
 
-// « Ouvrir dans kap » depuis la bulle vocale : la retranscription devient une note d'incident
-function useVoiceTranscript() {
+// Écrans que l'assistant vocal (Gemini) peut ouvrir
+const voiceRoutes: Record<string, string> = {
+  accueil: '/', crise: '/crise', incident: '/incident', fiche: '/fiche', reactions: '/reactions',
+  formation: '/formation', transmettre: '/partager', enfants: '/enfants', espace: '/espace',
+}
+
+// Commande « Hey Kap » : la bulle a choisi un écran, l'app s'y rend
+function useVoiceCommands() {
   const navigate = useNavigate()
   useEffect(() => {
     const check = () =>
-      takeTranscript().then((text) => {
-        if (text) navigate('/incident', { state: { transcript: text } })
+      takeCommand().then((c) => {
+        const path = c?.route && voiceRoutes[c.route]
+        if (path) navigate(path, { state: c.route === 'incident' && c.note ? { transcript: c.note } : undefined })
       })
     check()
     const onVis = () => document.visibilityState === 'visible' && check()
     document.addEventListener('visibilitychange', onVis)
-    return () => document.removeEventListener('visibilitychange', onVis)
+    const sub = wakeWordAvailable ? WakeWord.addListener('command', check) : null
+    return () => {
+      document.removeEventListener('visibilitychange', onVis)
+      sub?.then((h) => h.remove())
+    }
   }, [navigate])
 }
 
 export default function App() {
-  useVoiceTranscript()
+  useVoiceCommands()
   const location = useLocation()
   const navType = useNavigationType()
   const tab = (location.state as { tab?: boolean } | null)?.tab

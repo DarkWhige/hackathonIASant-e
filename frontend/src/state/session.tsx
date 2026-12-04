@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { api } from '../api/client'
 import { invalidate, prefetchChild, q, useQuery } from '../api/store'
 import type { ChildSummary, User } from '../api/types'
+import { configureAi } from '../lib/wakeWord'
 
 type Session = {
   me: User
@@ -28,9 +29,14 @@ export function SessionProvider({ children: ui }: { children: ReactNode }) {
   }, [])
 
   const childId = me && list ? (list.find((c) => c.id === me.activeChildId) ?? list[0]).id : undefined
+  const childName = list?.find((c) => c.id === childId)?.firstName
   useEffect(() => {
     if (childId) prefetchChild(childId)
   }, [childId])
+  // L'assistant vocal natif a besoin de la clé Gemini et du prénom de l'enfant
+  useEffect(() => {
+    if (childName) configureAi(childName)
+  }, [childName])
 
   const selectChild = useCallback((id: string) => {
     api.updateMe({ activeChildId: id }).then(() => invalidate('me'))

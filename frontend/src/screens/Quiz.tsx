@@ -6,7 +6,6 @@ import { useSession } from '../state/session'
 import { useStatusBar } from '../lib/statusBar'
 import { useBack } from '../lib/nav'
 import { Button, Icon, Tag, kindStyle } from '../components/ui'
-import { places } from './Formation'
 
 // Écrans 08 (mise en situation) et 09 (explication) : une situation du parcours de formation
 export default function Quiz() {
@@ -19,9 +18,12 @@ export default function Quiz() {
   const [choice, setChoice] = useState<string | null>(null)
   const [checked, setChecked] = useState(false)
 
-  const index = t?.modules.findIndex((m) => m.id === moduleId) ?? -1
-  if (!t || index < 0) return null
-  const m = t.modules[index]
+  // Situation et thème (trouble) auxquels elle appartient
+  const theme = t?.themes.find((th) => th.situations.some((s) => s.id === moduleId))
+  const modules = theme?.situations ?? []
+  const index = modules.findIndex((s) => s.id === moduleId)
+  if (!t || !theme || index < 0) return null
+  const m = modules[index]
   const correct = checked && m.options.find((o) => o.id === choice)?.correct === true
 
   const validate = () => {
@@ -32,7 +34,7 @@ export default function Quiz() {
   }
   const next = () => {
     // Situation suivante non faite, sinon retour à la liste
-    const after = [...t.modules.slice(index + 1), ...t.modules.slice(0, index)].find((x) => !x.done)
+    const after = [...modules.slice(index + 1), ...modules.slice(0, index)].find((x) => !x.done)
     if (after) navigate(`/formation/${after.id}`, { replace: true })
     else close()
   }
@@ -40,11 +42,11 @@ export default function Quiz() {
   return (
     <div className="flex flex-1 flex-col">
       <header className="flex items-center gap-3.5 px-5 pt-[max(12px,calc(env(safe-area-inset-top)+2px))] pb-2">
-        <button type="button" aria-label="Quitter" onClick={close} className="flex size-9 items-center justify-center rounded-full bg-white shadow-card">
+        <button type="button" aria-label="Quitter" onClick={close} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white shadow-card">
           <Icon name="x" size={18} />
         </button>
         <div className="flex flex-1 gap-1">
-          {t.modules.map((x, i) => (
+          {modules.map((x, i) => (
             <span
               key={x.id}
               className={`h-1.5 flex-1 rounded-[3px] transition-colors duration-500 ${
@@ -53,19 +55,19 @@ export default function Quiz() {
             />
           ))}
         </div>
-        <span className="text-[13px] leading-[18px] font-bold text-text-2">{index + 1}/{t.modules.length}</span>
+        <span className="text-[13px] leading-[18px] font-bold text-text-2">Situation {index + 1} sur {modules.length}</span>
       </header>
 
       <div className="flex gap-1.5 px-5 pt-1">
-        <Tag tone="violet" icon={places[m.place].tagIcon} iconSize={m.place === 'classe' ? 12 : 14}>{places[m.place].label.split(' · ')[0]}</Tag>
-        <Tag tone="white">{t.audience}</Tag>
+        <Tag tone="violet" icon={m.place === 'En classe' ? 'school-12' : undefined}>{m.place}</Tag>
+        <Tag tone="white">Situation inspirée de {t.childName}</Tag>
       </div>
 
       <main className="flex flex-1 flex-col gap-3 px-5 pt-3.5 pb-6">
         {!checked && (
           <>
             <div className="rise flex flex-col gap-2.5 rounded-[22px] bg-ink p-[18px]">
-              <span className="text-[11px] leading-[15px] font-bold tracking-[1.1px] text-white/55">SITUATION</span>
+              <span className="text-xs leading-4 font-bold tracking-[1.1px] text-white/85">SITUATION</span>
               <p className="font-serif text-[21px] leading-[27px] font-semibold text-white">{m.situation}</p>
             </div>
             <p className="text-[17px] leading-6 font-bold">{m.prompt}</p>
@@ -108,7 +110,7 @@ export default function Quiz() {
         <div className="flex-1" />
         {!checked && (
           <Button color="violet" disabled={!choice} onClick={validate}>
-            Valider
+            Valider ma réponse
           </Button>
         )}
       </main>
@@ -119,7 +121,7 @@ export default function Quiz() {
             <h2 className={`font-serif text-2xl leading-7 font-semibold ${correct ? 'text-teal-ink' : 'text-coral'}`}>
               {correct ? 'Bonne réponse' : 'Pas tout à fait'}
             </h2>
-            {correct && <Tag tone="green" icon="check-green-12" className="pop">+1 maîtrisé</Tag>}
+            {correct && <Tag tone="green" icon="check-green-12" className="pop">Situation réussie</Tag>}
           </div>
           <ul className="flex flex-col gap-2.5">
             {m.points.map((p) => (

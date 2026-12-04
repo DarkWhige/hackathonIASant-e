@@ -1,5 +1,6 @@
 // Commande vocale « Hey Kap » : service Android natif (WakeWordService.java) piloté depuis le JS.
-import { Capacitor, registerPlugin } from '@capacitor/core'
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
+import { GEMINI_KEY, GEMINI_MODELS } from './gemini'
 
 export type WakeWordState = {
   enabled: boolean
@@ -15,9 +16,15 @@ type WakeWordPlugin = {
   stop(): Promise<WakeWordState>
   openOverlaySettings(): Promise<void>
   openAppSettings(): Promise<void>
-  /** Texte dicté dans la bulle « Hey Kap », si l'utilisateur a touché « Ouvrir dans kap » */
-  takeTranscript(): Promise<{ text: string | null }>
+  /** Commande vocale décidée par Gemini dans la bulle « Hey Kap » (écran + note d'incident) */
+  takeCommand(): Promise<VoiceCommand>
+  configureAi(o: { apiKey: string; models: string; childName: string }): Promise<void>
+  /** Libère le micro (ex. écran de crise) ; resumeWakeWord() relance l'écoute */
+  pause(): Promise<void>
+  addListener(event: 'command', cb: () => void): Promise<PluginListenerHandle>
 }
+
+export type VoiceCommand = { route: string | null; note: string | null }
 
 export const wakeWordAvailable = Capacitor.getPlatform() === 'android'
 export const WakeWord = registerPlugin<WakeWordPlugin>('WakeWord')
@@ -33,12 +40,23 @@ export async function resumeWakeWord() {
   }
 }
 
-/** Récupère (une seule fois) la retranscription envoyée depuis la bulle. */
-export async function takeTranscript(): Promise<string | null> {
+/** Récupère (une seule fois) la dernière commande vocale. */
+export async function takeCommand(): Promise<VoiceCommand | null> {
   if (!wakeWordAvailable) return null
   try {
-    return (await WakeWord.takeTranscript()).text
+    const c = await WakeWord.takeCommand()
+    return c.route ? c : null
   } catch {
     return null
   }
+}
+
+/** Transmet la clé Gemini et le prénom de l'enfant au service natif. */
+export function configureAi(childName: string) {
+  if (!wakeWordAvailable) return
+  WakeWord.configureAi({ apiKey: GEMINI_KEY, models: GEMINI_MODELS.join(','), childName }).catch(() => {})
+}
+
+export function pauseWakeWord() {
+  if (wakeWordAvailable) WakeWord.pause().catch(() => {})
 }

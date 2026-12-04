@@ -47,3 +47,29 @@ Dire « Hey Kap » affiche une bulle par-dessus les autres apps qui retranscrit 
 - Autorisations : micro, notifications, « Afficher par-dessus les autres applis » (sinon simple notification).
 - Xiaomi / HyperOS : batterie « Pas de restrictions » et « Fenêtres pop-up en arrière-plan » pour éviter que l'écoute soit coupée.
 - Code natif : `frontend/android/app/src/main/java/fr/kap/app/` (`WakeWordService`, `AssistantOverlay`, `WakeWordPlugin`).
+
+## Écran de crise : lecture vocale
+
+Les consignes de crise sont lues à voix haute dès l'ouverture (désactivable sur l'écran).
+L'étape lue est mise en avant ; toucher une étape relit à partir de celle-ci.
+Android : plugin natif `TtsPlugin.java` (la WebView ne fournit pas `speechSynthesis`) ; navigateur : Web Speech API.
+La croix de l'écran de crise termine la crise et ouvre le compte rendu d'incident.
+
+## Gemini Flash
+
+Clé dans `frontend/.env.local` (ignoré par git) :
+
+```
+VITE_GEMINI_API_KEY=...
+# facultatif, modèles essayés dans l'ordre (l'API renvoie souvent 503/404 transitoires)
+VITE_GEMINI_MODELS=gemini-3.5-flash,gemini-flash-latest,gemini-3.5-flash-lite,gemini-3.8-flash
+```
+
+- **Commandes vocales** (« Hey Kap ») : la phrase dictée est envoyée à Gemini (`GeminiClient.java`), qui choisit l'écran
+  (crise, incident + note, fiche, réactions, formation, transmettre, enfants, espace, accueil). La bulle affiche la réponse
+  puis ouvre l'écran. Sans réseau / si Gemini échoue : routage local par mots-clés.
+- **Crise en direct** (`src/lib/useCrisisAi.ts`) : extraits audio de 6 s envoyés à Gemini avec le profil de l'enfant ;
+  il résume ce qu'il entend et réécrit les 3 étapes, relues à voix haute.
+
+⚠️ Prototype : la clé est embarquée dans l'APK (extractible) et l'audio part chez Google.
+Pour un usage réel : passer par un serveur proxy, et traiter RGPD / données de santé de mineurs (consentement, AIPD, hébergement HDS).

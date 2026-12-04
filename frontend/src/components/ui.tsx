@@ -11,7 +11,7 @@ export function Icon({ name, size, className = '' }: { name: string; size: numbe
 
 /** Bouton rond 40px de la barre d'app */
 export function IconButton({ icon, label, onClick, to, dark }: { icon: string; label: string; onClick?: () => void; to?: string; dark?: boolean }) {
-  const cls = `flex size-10 shrink-0 items-center justify-center rounded-full ${dark ? 'bg-ink-soft' : 'bg-white shadow-card'}`
+  const cls = `flex size-11 shrink-0 items-center justify-center rounded-full ${dark ? 'bg-ink-soft' : 'bg-white shadow-card'}`
   const img = <Icon name={icon} size={19} />
   return to ? (
     <Link to={to} aria-label={label} className={cls}>{img}</Link>
@@ -34,7 +34,7 @@ export function AppBar({ title, close, fallback = '/', onClose, right, dark }: {
     <header className="flex items-center justify-between px-4 pt-[max(10px,calc(env(safe-area-inset-top)+2px))] pb-2.5">
       <IconButton icon={close ? (dark ? 'x-white' : 'x-dark') : 'back'} label={close ? 'Fermer' : 'Retour'} onClick={onClose ?? back} dark={dark} />
       <div className={`text-[17px] leading-6 font-bold ${dark ? 'text-white' : 'text-ink'}`}>{title}</div>
-      {right ?? <span className="size-10" />}
+      {right ?? <span className="size-11" />}
     </header>
   )
 }
@@ -49,7 +49,7 @@ const dotIcon = { green: 'dot-green', amber: 'dot-amber', coral: 'dot-coral' } a
 export function Section({ label, dot, icon, children }: { label: string; dot?: keyof typeof dotIcon; icon?: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="flex items-center gap-2 px-1 text-[11px] leading-[15px] font-bold tracking-[1.1px] text-muted uppercase">
+      <h2 className="flex items-center gap-2 px-1 text-xs leading-4 font-bold tracking-[1.1px] text-muted uppercase">
         {dot && <Icon name={dotIcon[dot]} size={7} />}
         {icon && <Icon name={icon} size={14} />}
         {label}
@@ -91,8 +91,8 @@ export function Badge({ icon, bg, size = 32, iconSize = 16, round }: { icon: str
 
 const tones: Record<Tone, string> = {
   green: 'bg-mint-soft text-teal-ink',
-  violet: 'bg-violet-soft text-violet',
-  amber: 'bg-amber-soft text-amber',
+  violet: 'bg-violet-soft text-violet-ink',
+  amber: 'bg-amber-soft text-amber-ink',
   coral: 'bg-coral-soft text-coral',
   grey: 'bg-sand text-muted',
 }
@@ -100,7 +100,7 @@ const tones: Record<Tone, string> = {
 export function Tag({ tone, icon, iconSize = 12, children, className = '' }: { tone: Tone | 'white'; icon?: string; iconSize?: number; children: ReactNode; className?: string }) {
   const c = tone === 'white' ? 'bg-white text-text-2' : tones[tone]
   return (
-    <span className={`inline-flex shrink-0 items-center gap-[5px] rounded-full px-[9px] py-1 text-[11px] leading-[15px] font-semibold whitespace-nowrap ${c} ${className}`}>
+    <span className={`inline-flex shrink-0 items-center gap-[5px] rounded-full px-[9px] py-1 text-xs leading-4 font-semibold whitespace-nowrap ${c} ${className}`}>
       {icon && <Icon name={icon} size={iconSize} />}
       {children}
     </span>
@@ -136,7 +136,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
           key={o.id}
           type="button"
           onClick={() => onChange(o.id)}
-          className={`relative flex-1 py-[9px] text-[13px] leading-[18px] ${o.id === value ? 'font-bold text-ink' : 'font-medium text-text-2'}`}
+          className={`relative min-h-11 flex-1 py-[9px] text-[13px] leading-[18px] ${o.id === value ? 'font-bold text-ink' : 'font-medium text-text-2'}`}
         >
           {o.label}
         </button>

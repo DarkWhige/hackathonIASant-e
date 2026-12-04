@@ -27,12 +27,14 @@ export default function Incident() {
   const [place, setPlace] = useState(0)
   const [observation, setObservation] = useState(state?.transcript ?? DEMO.observation)
   const [words, setWords] = useState(state?.transcript ? '' : DEMO.words)
-  const [unknown, setUnknown] = useState('')
   const referent = `Référent ${fiche?.referent.label ?? ''}`.trim()
-  const [to, setTo] = useState<string[]>([referent])
+  // Sélection par identifiant : le libellé du référent n'est connu qu'une fois la fiche chargée
+  const [sel, setSel] = useState<string[]>(['referent'])
+  const choices = [{ id: 'referent', label: referent }, { id: 'famille', label: 'Famille' }]
+  const to = choices.filter((c) => sel.includes(c.id)).map((c) => c.label)
   const [saving, setSaving] = useState(false)
 
-  const toggle = (r: string) => setTo(to.includes(r) ? to.filter((x) => x !== r) : [...to, r])
+  const toggle = (id: string) => setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id])
 
   const save = async () => {
     setSaving(true)
@@ -40,7 +42,7 @@ export default function Incident() {
       const d = new Date()
       await api.createIncident(child.id, {
         date: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`,
-        start, end, place: placesList[place], observation, words, unknown, recipients: to,
+        start, end, place: placesList[place], observation, words, unknown: '', recipients: to,
       })
       invalidate(`incidents:${child.id}`)
       toast(to.length ? `Incident enregistré et envoyé` : 'Incident enregistré')
@@ -56,30 +58,29 @@ export default function Incident() {
       <AppBar title="Incident" close />
       <Content>
         <div className="flex gap-2">
-          <span className="flex items-center gap-[5px] rounded-full bg-white px-[11px] py-1.5 text-xs leading-[17px] font-semibold text-text-2">
+          <span className="flex min-h-11 items-center gap-[5px] rounded-full bg-white px-3.5 text-xs leading-[17px] font-semibold text-text-2">
             <Icon name="clock-13" size={13} />
             {start} → {end}
           </span>
-          <button type="button" onClick={() => setPlace((place + 1) % placesList.length)} className="rounded-full bg-white px-[11px] py-1.5 text-xs leading-[17px] font-semibold text-text-2">
+          <button type="button" onClick={() => setPlace((place + 1) % placesList.length)} className="min-h-11 rounded-full bg-white px-3.5 text-xs leading-[17px] font-semibold text-text-2">
             {placesList[place]}
           </button>
         </div>
 
         <Field icon="eye-grey-14" label="Observation" value={observation} onChange={setObservation} />
         <Field icon="msg-14" label="Ses mots" value={words} onChange={setWords} />
-        <Field icon="help-14" label="Inconnu" value={unknown} onChange={setUnknown} placeholder="Ajouter…" />
 
         <section className="flex flex-col gap-2">
-          <h2 className="px-1 text-[11px] leading-[15px] font-bold tracking-[1.1px] text-muted">ENVOYER À</h2>
+          <h2 className="px-1 text-xs leading-4 font-bold tracking-[1.1px] text-muted">ENVOYER À</h2>
           <div className="flex gap-2">
-            {[referent, 'Famille'].map((r) => {
-              const on = to.includes(r)
+            {choices.map(({ id, label: r }) => {
+              const on = sel.includes(id)
               return (
                 <button
-                  key={r}
+                  key={id}
                   type="button"
-                  onClick={() => toggle(r)}
-                  className={`flex items-center gap-[5px] rounded-full px-[11px] py-1.5 text-xs leading-[17px] font-semibold ${on ? 'bg-teal text-white' : 'bg-white text-text-2'}`}
+                  onClick={() => toggle(id)}
+                  className={`flex min-h-11 items-center gap-[5px] rounded-full px-3.5 text-xs leading-[17px] font-semibold ${on ? 'bg-teal text-white' : 'bg-white text-text-2'}`}
                 >
                   {on && <Icon name="check-white-13" size={13} className="pop" />}
                   {r}
@@ -93,7 +94,6 @@ export default function Incident() {
         <Button icon="check-white-18" onClick={save} disabled={saving}>
           Enregistrer
         </Button>
-        <p className="text-center text-xs leading-[17px] text-muted">Facultatif · sans score</p>
       </Content>
     </>
   )
@@ -102,7 +102,7 @@ export default function Incident() {
 function Field({ icon, label, value, onChange, placeholder }: { icon: string; label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
     <label className="flex flex-col gap-2">
-      <span className="flex items-center gap-1.5 px-1 text-[11px] leading-[15px] font-bold tracking-[1.1px] text-muted uppercase">
+      <span className="flex items-center gap-1.5 px-1 text-xs leading-4 font-bold tracking-[1.1px] text-muted uppercase">
         <Icon name={icon} size={14} />
         {label}
       </span>

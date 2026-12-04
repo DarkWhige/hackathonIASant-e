@@ -27,15 +27,41 @@ public class WakeWordPlugin extends Plugin {
 
     private static final String PREFS = "wake_word";
 
-    /** Texte dicté dans la bulle, transmis à l'app via « Ouvrir dans kap ». */
-    static volatile String pendingTranscript = null;
+    /** Dernière commande vocale (écran + note), récupérée une fois par l'app web. */
+    private static volatile String pendingRoute = null, pendingNote = null;
+
+    static void setPendingCommand(String route, String note) {
+        pendingRoute = route;
+        pendingNote = note;
+    }
+
+    /** Prévient le JS qu'une commande attend (app déjà ouverte au premier plan). */
+    void emitCommand() {
+        notifyListeners("command", new JSObject());
+    }
 
     @PluginMethod
-    public void takeTranscript(PluginCall call) {
+    public void takeCommand(PluginCall call) {
         JSObject r = new JSObject();
-        r.put("text", pendingTranscript);
-        pendingTranscript = null;
+        r.put("route", pendingRoute);
+        r.put("note", pendingNote);
+        pendingRoute = null;
+        pendingNote = null;
         call.resolve(r);
+    }
+
+    /** Clé et modèles Gemini (lus par le service « Hey Kap »). */
+    @PluginMethod
+    public void configureAi(PluginCall call) {
+        GeminiClient.configure(getContext(), call.getString("apiKey", ""), call.getString("models", ""), call.getString("childName", "l'enfant"));
+        call.resolve();
+    }
+
+    /** Coupe l'écoute « Hey Kap » sans changer le réglage (le micro est utilisé ailleurs, ex. écran de crise). */
+    @PluginMethod
+    public void pause(PluginCall call) {
+        WakeWordService.stop(getContext());
+        call.resolve();
     }
 
     static void setEnabled(Context ctx, boolean on) {
