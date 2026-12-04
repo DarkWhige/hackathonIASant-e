@@ -21,6 +21,17 @@ services:
       - apk_node_modules:/app/node_modules
       - gradle_cache:/root/.gradle
       - android_sdk:/opt/android-sdk
+  
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    environment:
+      - EXCEL_PATH=/app/data/Ditep_Defi2_jeu_de_donnees_v2.xlsx
+    volumes:
+      - ./backend:/app
 
 volumes:
   apk_node_modules:
