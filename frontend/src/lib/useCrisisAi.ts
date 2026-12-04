@@ -24,7 +24,7 @@ const schema = {
     entendu: { type: 'STRING', description: 'Ce qui est dit ou entendu (paroles, cris, bruits), 15 mots max' },
     situation: { type: 'STRING', description: 'Lecture de la situation, 15 mots max' },
     niveau: { type: 'STRING', enum: ['calme', 'montee', 'crise', 'apaisement'] },
-    etapes: { type: 'ARRAY', items: { type: 'STRING' }, description: '3 étapes, impératif, 8 mots max chacune' },
+    etapes: { type: 'ARRAY', items: { type: 'STRING' }, description: '3 étapes, impératif à la 2e personne du singulier (tutoiement), 8 mots max chacune' },
     nouvelles: { type: 'BOOLEAN', description: 'true si les étapes doivent remplacer les précédentes' },
   },
   required: ['entendu', 'situation', 'niveau', 'etapes', 'nouvelles'],
@@ -39,8 +39,8 @@ function systemPrompt(name: string, fiche?: Fiche, r?: Reactions) {
     r
       ? `Signal d’alerte : ${r.signal}. Déclencheurs : ${r.triggers.join(', ')}. Aide : ${r.responses.filter((x) => x.kind === 'aide').map((x) => x.label).join(', ')}. À éviter : ${r.responses.filter((x) => x.kind === 'eviter').map((x) => x.label).join(', ')}.`
       : '',
-    'Donne 3 étapes simples, concrètes, à l’impératif, 8 mots maximum, adaptées à ce que tu entends et au profil.',
-    'Sécurité d’abord : jamais de contention physique ni de reproche public. Si danger immédiat (blessure, objet dangereux, fuite), la première étape est « Appelez le 15 ».',
+    'Donne 3 étapes simples, concrètes, à l’impératif en TUTOYANT l’adulte (« Éloigne », « Parle », « Propose »), 8 mots maximum, adaptées à ce que tu entends et au profil.',
+    'Sécurité d’abord : jamais de contention physique ni de reproche public. Si danger immédiat (blessure, objet dangereux, fuite), la première étape est « Appelle le 15 ».',
     'Pas de diagnostic. Si l’extrait n’apporte rien de nouveau, garde les étapes actuelles et mets nouvelles à false.',
   ]
     .filter(Boolean)

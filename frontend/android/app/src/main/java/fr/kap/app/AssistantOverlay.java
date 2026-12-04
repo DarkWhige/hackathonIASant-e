@@ -94,10 +94,10 @@ class AssistantOverlay {
     }
 
     /** Réponse de l'assistant ; « screenLabel » non nul = un écran va s'ouvrir. */
-    void showAnswer(String answer, String screenLabel, boolean fromAi) {
+    void showAnswer(String answer, String screenLabel, String statusText) {
         if (root == null) return;
         stopAnimations();
-        status.setText(fromAi ? "Kap · Gemini" : "Kap · hors ligne");
+        status.setText(statusText);
         reply.setText(answer);
         reply.setVisibility(View.VISIBLE);
         openLabel = screenLabel;
