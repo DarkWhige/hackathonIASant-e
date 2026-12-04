@@ -244,6 +244,16 @@ public class WakeWordService extends Service {
             overlay.showDone("");
             return;
         }
+        // Mot de code « plan koala » : mode crise immédiat, sans appel réseau
+        if (GeminiClient.isKoala(text)) {
+            GeminiClient.Decision d = new GeminiClient.Decision();
+            d.screen = "crise";
+            d.reply = "Plan koala activé : j'ouvre le mode crise.";
+            overlay.showAnswer(d.reply, label(d.screen), "Kap · Plan koala");
+            decision = d;
+            main.postDelayed(openNow, 900);
+            return;
+        }
         // Gemini comprend la demande et choisit l'écran (repli local si indisponible)
         overlay.showThinking(text);
         int id = ++askId;
@@ -252,7 +262,7 @@ public class WakeWordService extends Service {
             main.post(() -> {
                 if (id != askId || !overlay.isShowing()) return; // bulle fermée entre-temps
                 String label = label(d.screen);
-                overlay.showAnswer(d.reply, label, d.fromAi);
+                overlay.showAnswer(d.reply, label, d.fromAi ? "Kap · Gemini" : "Kap · hors ligne");
                 if (label != null) {
                     decision = d;
                     main.postDelayed(openNow, 1800); // ouverture automatique

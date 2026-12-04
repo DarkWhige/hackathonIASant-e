@@ -154,7 +154,7 @@ export default function Crise() {
         </div>
 
         <p className="text-center text-[13px] leading-[18px] text-white/85">
-          Cet outil vous guide, il ne remplace pas les procédures de l’établissement.
+          Cet outil te guide, il ne remplace pas les procédures de l’établissement.
         </p>
       </main>
     </div>
@@ -166,7 +166,7 @@ const statusText: Record<CrisisAiStatus, [string, string]> = {
   starting: ['Assistance IA', 'Activation du micro…'],
   listening: ['Assistance IA · écoute en direct', 'L’audio est envoyé à Gemini pour adapter les consignes.'],
   analysing: ['Assistance IA · analyse…', 'Gemini analyse ce qui se passe.'],
-  'no-mic': ['Micro indisponible', 'Autorisez le micro pour l’analyse en direct.'],
+  'no-mic': ['Micro indisponible', 'Autorise le micro pour l’analyse en direct.'],
   error: ['Assistance IA momentanément indisponible', 'Nouvel essai au prochain extrait. Consignes conservées.'],
 }
 

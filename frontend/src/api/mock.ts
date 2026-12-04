@@ -298,9 +298,9 @@ function training(childId: string): Training {
 
 const crisis = (referent: Fiche['referent']): Crisis => ({
   steps: [
-    { title: 'Éloignez le public.' },
-    { title: 'Parlez peu, d’une voix calme.' },
-    { title: 'Proposez une pause accompagnée.' },
+    { title: 'Éloigne le public.' },
+    { title: 'Parle peu, d’une voix calme.' },
+    { title: 'Propose une pause accompagnée.' },
   ],
   emergency: { number: '15', label: 'SAMU' },
   referent: { short: referent.label, label: 'Référent', phone: referent.phone },

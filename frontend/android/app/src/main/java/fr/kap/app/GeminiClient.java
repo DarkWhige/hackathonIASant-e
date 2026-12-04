@@ -38,6 +38,12 @@ class GeminiClient {
             .putString("key", apiKey).putString("models", models).putString("child", childName).apply();
     }
 
+    /** Mot de code « plan koala » : lance le mode crise sans attendre Gemini. */
+    static boolean isKoala(String transcript) {
+        String t = Normalizer.normalize(transcript.toLowerCase(Locale.FRENCH), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return t.matches(".*\\b(k|c|qu)o+ ?a+ ?las?\\b.*");
+    }
+
     /** Appel bloquant : à lancer hors du thread principal. */
     static Decision decide(Context ctx, String transcript) {
         SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -60,7 +66,8 @@ class GeminiClient {
         String system = "Tu es Kap, l'assistant vocal d'une application qui aide les adultes (enseignants, éducateurs, parents) "
             + "à accompagner " + child + ", un enfant aux besoins particuliers. L'utilisateur parle à voix haute ; la transcription "
             + "peut contenir des erreurs de reconnaissance. Choisis l'écran à ouvrir :\n"
-            + "- crise : situation de crise ou de tension en cours, besoin d'aide immédiate, enfant qui s'énerve, danger ;\n"
+            + "- crise : situation de crise ou de tension en cours, besoin d'aide immédiate, enfant qui s'énerve, danger ; "
+            + "« plan koala » (ou « active le plan koala ») est le mot de code qui lance toujours le mode crise ;\n"
             + "- incident : noter, consigner ou raconter un incident passé (mets alors les faits dans 'note') ;\n"
             + "- fiche : informations sur l'enfant ; reactions : déclencheurs, signaux, que faire ;\n"
             + "- formation : s'entraîner, quiz ; transmettre : partager la fiche à quelqu'un ;\n"
@@ -114,7 +121,7 @@ class GeminiClient {
     static Decision local(String transcript, String child) {
         String t = Normalizer.normalize(transcript.toLowerCase(Locale.FRENCH), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
         Decision d = new Decision();
-        if (t.matches(".*(crise|urgence|au secours|aide|danger|s'enerve|tape|frappe|hurle).*")) {
+        if (t.matches(".*(crise|urgence|au secours|aide|danger|s'enerve|tape|frappe|hurle|koala).*")) {
             d.screen = "crise"; d.reply = "J'ouvre le mode crise.";
         } else if (t.matches(".*(incident|note|noter|consigne|renseign|rapport).*")) {
             d.screen = "incident"; d.reply = "J'ouvre une note d'incident."; d.note = transcript;

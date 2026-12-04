@@ -34,7 +34,7 @@ export default function VoiceCommand() {
           <Badge icon="mic" bg="bg-violet-soft" />
           <RowText
             title="« Hey Kap » : assistant vocal"
-            sub={wakeWordAvailable ? 'Affiche une bulle qui retranscrit ce que vous dites, même app fermée. Hors ligne, rien n’est enregistré.' : 'Disponible dans l’app Android'}
+            sub={wakeWordAvailable ? 'Même app fermée. Dites « Hey Kap, plan koala » pour lancer le mode crise.' : 'Disponible dans l’app Android'}
           />
           <Switch label="Commande vocale Hey Kap" checked={!!s?.enabled} onChange={toggle} />
         </Row>
